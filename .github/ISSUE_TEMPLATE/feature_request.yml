@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to the food-delivery app.
+description: Suggest an improvement to the food-delivery API.
 title: "[Feature]: "
 body:
   - type: dropdown
@@ -8,8 +8,6 @@ body:
       label: Affected area
       options:
         - Backend API
-        - Customer frontend
-        - Admin frontend
         - Payments and orders
     validations:
       required: true

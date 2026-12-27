@@ -1,150 +1,74 @@
-# Food Delivery App
+# Food Delivery API
 
-[![CI](https://github.com/shxamill/food_del/actions/workflows/ci.yml/badge.svg)](https://github.com/shxamill/food_del/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/shxamill/food_del/actions/workflows/ci.yml/badge.svg)](https://github.com/shxamill/food_del/actions/workflows/ci.yml) [![CodeQL](https://github.com/shxamill/food_del/actions/workflows/codeql.yml/badge.svg)](https://github.com/shxamill/food_del/actions/workflows/codeql.yml)
 
-A full-stack food-delivery application with a customer-facing website, an admin panel, and an Express API backed by MongoDB. The backend includes Stripe-related payment integration code.
+A Node.js, Express and MongoDB API for a food-ordering app: accounts, menu, cart, orders and Stripe checkout.
 
-## Applications
+**This is a learning project.** It starts from the "Tomato" food-delivery course by [GreatStack](https://www.youtube.com/@GreatStackDev). The course's customer and admin websites are not included here, because they are GreatStack's work. What this repository is for is the security and testing work done on top of the course backend.
 
-| Directory | Role | Stack |
-| --- | --- | --- |
-| backend/ | API, authentication, food, cart, and order routes | Node.js, Express, MongoDB/Mongoose |
-| frontend/ | Customer-facing food ordering site | React, Vite |
-| admin/ | Admin interface for food and order management | React, Vite |
+## What was changed from the course version
 
-## Requirements
+| Problem in the starting code | What this version does |
+| --- | --- |
+| Anyone could add or remove menu items and change order status | Admin routes need a valid token and the admin role (401 without a token, 403 for customers) |
+| Order totals were taken from the browser | Prices and totals are recalculated from the menu on the server |
+| An order could be marked paid by calling the verify route | An order is only marked paid after Stripe confirms the checkout session |
+| Uploads were accepted before any permission check | Permission is checked first, so rejected requests never write a file |
+| Request fields could carry MongoDB query operators | Emails, passwords and ids must be plain strings |
+| Unlimited login attempts | 20 login or sign-up requests, and 300 API requests, per 15 minutes per IP |
+| No tests | 22 API tests that run on every push |
 
-- Node.js 20 or later and npm.
-- A MongoDB database, local or hosted.
-- Stripe credentials for payment-related functionality.
+## Run it
 
-## Local setup
+You need Node.js 22 or later and a MongoDB database.
 
-Run each service in a separate terminal.
-
-### 1. Backend API
-
-~~~bash
+```bash
 cd backend
 npm ci
-~~~
-
-Create a local environment file from the example:
-
-~~~bash
 cp .env.example .env
-~~~
+npm run server
+```
 
-Set the values in backend/.env:
+Fill in `backend/.env` before starting. The API runs on http://localhost:4000.
 
 | Variable | Purpose |
 | --- | --- |
-| MONGO_URI | MongoDB connection string |
-| JWT_SECRET | Secret used to sign authentication tokens |
-| STRIPE_SECRET_KEY | Server-side Stripe secret key |
-| FRONTEND_URL | Optional. Customer site URL that Stripe redirects back to (defaults to http://localhost:5173) |
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret used to sign login tokens |
+| `STRIPE_SECRET_KEY` | Stripe secret key (use a test key) |
+| `FRONTEND_URL` | Site Stripe returns to after checkout. Defaults to http://localhost:5173 |
 
-Start the API:
+To manage the menu, register an account and then make it an admin:
 
-~~~bash
-npm run server
-~~~
-
-The backend defaults to http://localhost:4000. Its root route responds with "API Working".
-
-#### Admin accounts
-
-Managing the menu and orders needs an admin account. Register a normal account first, then promote it:
-
-~~~bash
+```bash
 npm run make-admin -- you@example.com
-~~~
+```
 
-Log in with that account and send the returned token in the token header. The login response also includes the account's role.
+## Test it
 
-### 2. Customer frontend
+The tests start a temporary in-memory MongoDB, so you don't need a database or a Stripe key.
 
-In a second terminal:
+```bash
+cd backend
+npm test
+```
 
-~~~bash
-cd frontend
-npm ci
-npm run dev
-~~~
-
-Open the local URL printed by Vite.
-
-### 3. Admin frontend
-
-In a third terminal:
-
-~~~bash
-cd admin
-npm ci
-npm run dev
-~~~
-
-Open the local URL printed by Vite.
-
-## API route groups
-
-The Express server mounts route groups for:
-
-- /api/user — user-related routes
-- /api/food — food-related routes
-- /api/cart — cart operations
-- /api/order — order operations
-- /images — uploaded image files
-
-Review the route files under backend/routes/ for the exact supported methods and request shapes.
-
-Access rules:
+## Routes
 
 | Access | Routes |
 | --- | --- |
-| Public | POST /api/user/register, POST /api/user/login, GET /api/food/list, POST /api/order/verify |
-| Logged-in customer (token header) | /api/cart/*, POST /api/order/place, POST /api/order/placecod, POST /api/order/userorders |
-| Admin only (token header, admin role) | POST /api/food/add, POST /api/food/remove, GET /api/order/list, POST /api/order/status |
+| Public | `POST /api/user/register`, `POST /api/user/login`, `GET /api/food/list`, `POST /api/order/verify` |
+| Logged-in customer | `/api/cart/*`, `POST /api/order/place`, `POST /api/order/placecod`, `POST /api/order/userorders` |
+| Admin | `POST /api/food/add`, `POST /api/food/remove`, `GET /api/order/list`, `POST /api/order/status` |
 
-Requests to admin routes without a valid token get 401, and logged-in non-admins get 403. Order prices and totals are recalculated from the menu on the server, and an order is only marked paid after Stripe confirms its checkout session was paid.
+Send the login token in a `token` header.
 
-The API is rate limited per IP: 300 requests per 15 minutes overall, and 20 per 15 minutes for sign-up and login. Ids, emails and passwords must be plain strings, so request bodies can't pass MongoDB query operators.
+## Known limits
 
-## Build status
+- It has not been deployed or used with real payments.
+- Tokens don't expire, and CORS is open to every origin. Both need changing before real use.
+- Uploaded images are stored on the server's disk.
 
-The frontend and admin source trees are currently incomplete in this repository. The customer app imports modules under frontend/src/Context, frontend/src/pages, and frontend/src/components that are not present in the committed tree. The admin app likewise imports admin/src/pages and admin/src/components, which are not present yet.
+## Contributing, security and license
 
-As a result, the Vite production builds currently fail. CI installs the dependencies and checks backend syntax, then skips the frontend builds with a warning until those source modules are committed. This is intentional: placeholder components are not generated because that would misrepresent working application features.
-
-Once the missing source modules are added, run:
-
-~~~bash
-npm run build --prefix frontend
-npm run build --prefix admin
-~~~
-
-The backend has an API test suite. It starts a temporary in-memory MongoDB, so no database or Stripe key is needed:
-
-~~~bash
-npm test --prefix backend
-~~~
-
-## Security notes
-
-- Never commit backend/.env or any real Stripe, MongoDB, or JWT credentials.
-- Keep STRIPE_SECRET_KEY on the server; never expose it in browser code.
-- Use a strong, unique JWT_SECRET outside local development.
-- Treat uploaded images and user/order data as untrusted input.
-- Configure database access and allowed origins deliberately before deployment.
-
-## Current status
-
-This repository contains the application source. A successful local build does not by itself verify payment flows, database deployment, authentication security, or production readiness. Test those integrations in a safe sandbox before launch.
-
-## Contribution and support
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SUPPORT.md](SUPPORT.md).
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). The [MIT License](LICENSE) covers the changes made in this repository. The original course code belongs to GreatStack.

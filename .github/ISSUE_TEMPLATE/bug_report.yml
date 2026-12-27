@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem in the API, customer frontend, or admin app.
+description: Report a reproducible problem in the API.
 title: "[Bug]: "
 body:
   - type: markdown
@@ -11,8 +11,8 @@ body:
       label: Affected area
       options:
         - Backend API
-        - Customer frontend
-        - Admin frontend
+        - Accounts and permissions
+        - Menu, cart or orders
         - Integration (MongoDB or Stripe)
     validations:
       required: true
@@ -33,7 +33,7 @@ body:
     id: environment
     attributes:
       label: Runtime and environment
-      description: Node.js version, OS, browser, and app directory.
+      description: Node.js version and OS.
     validations:
       required: false
   - type: textarea

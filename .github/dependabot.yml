@@ -3,8 +3,6 @@ updates:
   - package-ecosystem: npm
     directories:
       - /backend
-      - /frontend
-      - /admin
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
